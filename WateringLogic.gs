@@ -2,8 +2,8 @@
  * -----------------------------------------------------------------------------
  * ORCHID MANAGEMENT SYSTEM - WATERING LOGIC (WateringLogic.gs)
  * -----------------------------------------------------------------------------
- * Version: 2.6.0
- * Features: Modeless UI, Multi-Range List Support, Row 56 Ledger Transcription.
+ * Version: 3.1.0
+ * Features: Modeless UI, Multi-Range List Support, Compact Care Log (Cols L:N, Row 20+).
  * -----------------------------------------------------------------------------
  */
 
@@ -78,20 +78,70 @@ function processBulkWatering(data) {
     sheet.getRange(currentRow, 4).setValue(now);         // Col D
     sheet.getRange(currentRow, 5).setValue(data.notes);  // Col E
 
-    // Direct Transcription to individual Orchid ID Sheet
+    // Direct Transcription to individual Orchid ID Sheet (Cols L:N, starting Row 20)
     if (orchidID) {
       const orchidSheet = ss.getSheetByName(String(orchidID).trim());
       if (orchidSheet) {
-        // Find next empty row starting at ledger line 56
-        let targetRow = orchidSheet.getRange("A100").getNextDataCell(SpreadsheetApp.Direction.UP).getRow() + 1;
-        if (targetRow < 56) targetRow = 56;
+        let targetRow = orchidSheet.getRange("L100").getNextDataCell(SpreadsheetApp.Direction.UP).getRow() + 1;
+        if (targetRow < 20) targetRow = 20;
 
-        orchidSheet.getRange(targetRow, 1).setValue(now);
-        orchidSheet.getRange(targetRow, 2).setValue(data.method);
-        orchidSheet.getRange(targetRow, 3).setValue(data.notes || "");
+        orchidSheet.getRange(targetRow, 12).setValue(now);              // Col L: Date
+        orchidSheet.getRange(targetRow, 13).setValue(data.method);      // Col M: Method
+        orchidSheet.getRange(targetRow, 14).setValue(data.notes || ""); // Col N: Notes
       }
     }
   });
 
   return "Success! Updated " + rows.length + " orchid(s).";
+}
+
+/**
+ * Appends standard fertilizer notes to the latest watering entry (Cols L:N, Row 20+).
+ */
+function appendFertilizerNotes() {
+  const ss = SpreadsheetApp.openById(MASTER_ID);
+  const sheets = ss.getSheets();
+  const idPattern = /^\d+(-\d+)?$/;
+  
+  const noteContent = "50/50 well water + city water + fertilizer";
+  let updateCount = 0;
+
+  sheets.forEach(sheet => {
+    const sheetName = sheet.getName().trim();
+    if (!idPattern.test(sheetName)) return;
+
+    const lastRow = sheet.getLastRow();
+    if (lastRow < 20) return; 
+
+    // Column L is Col 12, starting at Row 20
+    const columnL = sheet.getRange(20, 12, lastRow - 19, 1).getValues();
+    let actualLastRow = 0;
+    
+    for (let i = columnL.length - 1; i >= 0; i--) {
+      if (columnL[i][0] !== "" && columnL[i][0] !== null) {
+        actualLastRow = i + 20;
+        break;
+      }
+    }
+
+    if (actualLastRow > 0) {
+      const cell = sheet.getRange(actualLastRow, 14); // Col N (Notes)
+      const existingNote = String(cell.getValue());
+      
+      if (existingNote.includes(noteContent)) return; 
+      
+      const newNote = (existingNote && existingNote !== "") 
+                      ? `${existingNote}; ${noteContent}` 
+                      : noteContent;
+      
+      cell.setValue(newNote);
+      updateCount++;
+    }
+  });
+  
+  try {
+    SpreadsheetApp.getUi().alert(`Success: Fertilizer notes added to ${updateCount} orchid logs.`);
+  } catch (e) {
+    console.log(`Success: Fertilizer notes added to ${updateCount} orchid logs.`);
+  }
 }

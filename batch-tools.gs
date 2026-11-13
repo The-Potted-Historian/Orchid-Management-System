@@ -3,7 +3,7 @@
  * ORCHID INVENTORY - BATCH REPOT ENGINE (batch-tools.gs)
  * -----------------------------------------------------------------------------
  * Handles:
- * 1. Base date selection (Last Repot Date from Log/A38 over Acquisition Date).
+ * 1. Base date selection (Last Repot Date from Col R [Row 20+] over Acquisition Date).
  * 2. Repot frequency calculation using the UPPER END (e.g., 1-2 years = 2 years).
  * 3. Triple-sync to Inventory [Col U], Maintenance Log [Col G], and ID Sheet [D10].
  * 4. HTML Preview Modal Data Generation (previewRecalcRepotDates).
@@ -157,15 +157,19 @@ function recalcAllPlantRepotDueDates() {
 
 /**
  * 🔍 HELPER: GET LAST REPOT DATE FOR ID
+ * Scans Column R (Row 20+) on individual ID sheet before falling back to Log.
  */
 function getLastRepotDateForID(id) {
   const ss = getTargetSpreadsheet_();
   let latest = null;
 
-  // 1. Check Individual Orchid Sheet (A38:A55)
+// 1. Check Individual Orchid Sheet: Column I (Col 9), starting at Row 20
   const orchidSheet = ss.getSheetByName(String(id));
   if (orchidSheet) {
-    const sheetData = orchidSheet.getRange("A38:A55").getValues();
+    const startRow = 20;
+    const numRows = Math.max(1, orchidSheet.getLastRow() - startRow + 1);
+    const sheetData = orchidSheet.getRange(startRow, 9, numRows, 1).getValues();
+
     for (let j = 0; j < sheetData.length; j++) {
       let d = sheetData[j][0];
       if (d) {
@@ -177,7 +181,7 @@ function getLastRepotDateForID(id) {
     }
   }
 
-  // 2. Fall back to Maintenance Log Column H
+  // 2. Fall back to Maintenance Log Column H (Index 7)
   if (!latest) {
     const log = ss.getSheetByName(MAINT_LOG_SHEET);
     if (log) {
@@ -229,7 +233,6 @@ function parseFrequencyToMonths(freqRaw) {
   return text.includes("year") ? num * 12 : num;
 }
 
-
 /**
  * 🧪 DIAGNOSTIC TOOL: Run this directly from the Apps Script Editor toolbar.
  * Inspects row 67 (ID 66) and prints findings to the Execution Log below.
@@ -268,4 +271,72 @@ function debugRow67() {
   const nextDate = calculateNextRepotDate_(acqDate, lastRepot, freqMonths || 12);
   
   console.log("Calculated Next Repot Due Date:", nextDate);
+}
+
+/**
+ * 🧹 ONE-TIME HELPER: Synchronizes repot dates from Inventory (Column U)
+ * to Maintenance Log (Column G) and individual Orchid ID sheets (Cells D10 & D7).
+ */
+function syncRepotDatesFromInventory() {
+  const ss = (typeof getTargetSpreadsheet_ === 'function') ? getTargetSpreadsheet_() : SpreadsheetApp.getActiveSpreadsheet();
+  const invSheet = ss.getSheetByName(typeof INVENTORY_SHEET !== 'undefined' ? INVENTORY_SHEET : "Inventory");
+  const maintSheet = ss.getSheetByName(typeof MAINT_LOG_SHEET !== 'undefined' ? MAINT_LOG_SHEET : "Maintenance Log");
+
+  if (!invSheet) throw new Error("Inventory sheet not found.");
+
+  const invData = invSheet.getDataRange().getValues();
+  let updatedMaintCount = 0;
+  let updatedSheetCount = 0;
+
+  // Build a map of Orchid ID -> Next Repot Due Date from Inventory Column U (NEXT_COL = index 20)
+  const repotMap = new Map();
+  const idColIdx = (typeof ID_COL !== 'undefined') ? ID_COL : 0;
+  const nextColIdx = (typeof NEXT_COL !== 'undefined') ? NEXT_COL : 20;
+
+  for (let i = 1; i < invData.length; i++) {
+    const id = invData[i][idColIdx];
+    const nextDue = invData[i][nextColIdx];
+
+    if (id !== "" && id !== null && nextDue) {
+      const dateObj = (nextDue instanceof Date && !isNaN(nextDue.getTime())) ? nextDue : new Date(nextDue);
+      if (dateObj instanceof Date && !isNaN(dateObj.getTime())) {
+        repotMap.set(String(id).trim(), dateObj);
+      }
+    }
+  }
+
+  // 1. Update Maintenance Log Column G (Col 7) for all matching IDs
+  if (maintSheet) {
+    const maintData = maintSheet.getDataRange().getValues();
+    for (let r = 1; r < maintData.length; r++) {
+      const maintId = String(maintData[r][0]).trim(); // Column A (ID)
+      if (maintId && repotMap.has(maintId)) {
+        const targetDate = repotMap.get(maintId);
+        maintSheet.getRange(r + 1, 7).setValue(targetDate);
+        maintSheet.getRange(r + 1, 7).setNumberFormat('MMMM d, yyyy');
+        updatedMaintCount++;
+      }
+    }
+  }
+
+  // 2. Update Orchid ID Sheets (Cells D10 and D7)
+  repotMap.forEach((targetDate, idStr) => {
+    const orchidSheet = ss.getSheetByName(idStr);
+    if (orchidSheet) {
+      ["D10", "D7"].forEach(cellRef => {
+        const cell = orchidSheet.getRange(cellRef);
+        cell.setValue(targetDate);
+        cell.setNumberFormat('MMMM d, yyyy');
+        cell.setHorizontalAlignment("center");
+      });
+      updatedSheetCount++;
+    }
+  });
+
+  const msg = `One-Time Repot Sync Complete!\nUpdated ${updatedMaintCount} rows on Maintenance Log (Column G) and ${updatedSheetCount} Orchid ID sheets (Cells D10 & D7).`;
+  try {
+    SpreadsheetApp.getUi().alert(msg);
+  } catch (e) {
+    console.log(msg);
+  }
 }

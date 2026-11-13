@@ -75,10 +75,10 @@ function archiveOrchidById_(orchidId, batchStatus = null, batchNotes = null) {
   let lastBloomDate = null;
   let lastRepotDate = null;
 
-  if (orchidSheet) {
-    // These ranges (Row 19 and 37) refer to the individual ledger template
-    lastBloomDate = getMostRecentDateFromRange_(orchidSheet.getRange(19, 1, 15, 1)); 
-    lastRepotDate = getMostRecentDateFromRange_(orchidSheet.getRange(37, 1, 15, 1)); 
+if (orchidSheet) {
+    // Bloom Log is in Col A (1), Repotting Log is now in Col I (9)
+    lastBloomDate = getMostRecentDateFromRange_(orchidSheet.getRange(20, 1, 16, 1)); 
+    lastRepotDate = getMostRecentDateFromRange_(orchidSheet.getRange(20, 9, 20, 1)); 
   }
 
   /**

@@ -1,5 +1,10 @@
 /**
+ * =========================================================================
+ * ORCHID MANAGEMENT SYSTEM - HISTORICAL LOG SYNC (SyncLogs.gs)
+ * =========================================================================
  * Pops a prompt to sync a specific date from the Maintenance Log to ID sheets.
+ * Updated to write horizontally into Watering Log (Cols L:N, starting Row 20).
+ * =========================================================================
  */
 function syncMaintenanceByDatePrompt() {
   const ui = SpreadsheetApp.getUi();
@@ -38,16 +43,18 @@ function syncMaintenanceByDatePrompt() {
         const orchidSheet = ss.getSheetByName(String(orchidID).trim());
         
         if (orchidSheet) {
-          let targetRow = orchidSheet.getRange("A100").getNextDataCell(SpreadsheetApp.Direction.UP).getRow() + 1;
-          if (targetRow < 56) targetRow = 56;
+          // Find next empty row in Column L (Col 12), starting at Row 20
+          let targetRow = orchidSheet.getRange("L100").getNextDataCell(SpreadsheetApp.Direction.UP).getRow() + 1;
+          if (targetRow < 20) targetRow = 20;
 
-          // Duplicate check
-          const lastEntry = orchidSheet.getRange(Math.max(1, targetRow - 1), 1).getValue();
+          // Duplicate check in Column L (Col 12)
+          const lastEntry = orchidSheet.getRange(Math.max(1, targetRow - 1), 12).getValue();
           if (lastEntry.toString() === dateTime.toString()) continue; 
 
-          orchidSheet.getRange(targetRow, 1).setValue(dateTime);
-          orchidSheet.getRange(targetRow, 2).setValue(method);
-          orchidSheet.getRange(targetRow, 3).setValue(notes || "");
+          // Write to horizontal Watering Log: L (Date), M (Method), N (Notes)
+          orchidSheet.getRange(targetRow, 12).setValue(dateTime);
+          orchidSheet.getRange(targetRow, 13).setValue(method);
+          orchidSheet.getRange(targetRow, 14).setValue(notes || "");
           syncCount++;
         }
       }

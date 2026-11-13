@@ -82,7 +82,7 @@ function fixAllPhasesSequentially() {
   
   // Apply "Long Date" format for consistency with sync logic
   fixDateRange_(sheet.getRange(19, 1, 15, 1), "mmmm d, yyyy");
-  fixDateRange_(sheet.getRange(19, 7, 50, 1), "mmmm d, yyyy");
+  fixDateRange_(sheet.getRange(19, 12, 50, 1), "mmmm d, yyyy");
 
   SpreadsheetApp.getUi().alert("Timestamp formatting fixed for: " + sheet.getName());
 }

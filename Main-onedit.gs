@@ -2,7 +2,7 @@
  * -----------------------------------------------------------------------------
  * ORCHID MANAGEMENT SYSTEM - CENTRAL EVENT HANDLER (main-onEdit.gs)
  * -----------------------------------------------------------------------------
- * Version: 11.1.0 - Fixed Column L Auto-Timestamp & Single-Row Bloom Logging
+ * Version: 12.0.0 - Horizontal Care Log Layout (Repotting R:S, Watering U:W)
  * -----------------------------------------------------------------------------
  */
 
@@ -40,6 +40,7 @@ function onEdit(e) {
       if (!orchidID) continue;
       const orchidSheet = ss.getSheetByName(String(orchidID));
 
+      // --- WATERING LOGIC ---
       if (startCol <= ML_NOTES_COL && lastCol >= ML_METHOD_COL) {
         const methodVal = sheet.getRange(currentRow, ML_METHOD_COL).getValue();
         const notesVal = sheet.getRange(currentRow, ML_NOTES_COL).getValue();
@@ -49,20 +50,29 @@ function onEdit(e) {
           sheet.getRange(currentRow, ML_DATE_COL).setValue(now);
           
           if (orchidSheet) {
-            let targetRow = orchidSheet.getRange("A100").getNextDataCell(SpreadsheetApp.Direction.UP).getRow() + 1;
-            if (targetRow < 56) targetRow = 56;
+            let targetRow = orchidSheet.getRange("L100").getNextDataCell(SpreadsheetApp.Direction.UP).getRow() + 1;
+            if (targetRow < 20) targetRow = 20;
             
-            orchidSheet.getRange(targetRow, 1).setValue(now);       // Date
-            orchidSheet.getRange(targetRow, 2).setValue(methodVal); // Method
-            orchidSheet.getRange(targetRow, 3).setValue(notesVal);  // Notes
+            orchidSheet.getRange(targetRow, 12).setValue(now);       // Date (Col L)
+            orchidSheet.getRange(targetRow, 13).setValue(methodVal); // Method (Col M)
+            orchidSheet.getRange(targetRow, 14).setValue(notesVal);  // Notes (Col N)
           }
         }
       }
 
+      // --- REPOTTING LOGIC ---
       if (startCol <= 9 && lastCol >= ML_REPOT_DATE) {
-        const repotDate = sheet.getRange(currentRow, ML_REPOT_DATE).getValue();
-        if (repotDate instanceof Date && orchidSheet) {
-          orchidSheet.getRange("A38").setValue(repotDate);
+        const repotDateVal = sheet.getRange(currentRow, ML_REPOT_DATE).getValue();
+        const repotNotes = sheet.getRange(currentRow, 9).getValue(); // Col I
+        let repotDateObj = (repotDateVal instanceof Date && !isNaN(repotDateVal.getTime())) ? repotDateVal : (repotDateVal ? new Date(repotDateVal) : null);
+
+        if (repotDateObj && !isNaN(repotDateObj.getTime()) && orchidSheet) {
+          let targetRow = orchidSheet.getRange("I100").getNextDataCell(SpreadsheetApp.Direction.UP).getRow() + 1;
+          if (targetRow < 20) targetRow = 20;
+
+          orchidSheet.getRange(targetRow, 9).setValue(repotDateObj).setNumberFormat('MMMM d, yyyy'); // Date (Col I)
+          if (repotNotes) orchidSheet.getRange(targetRow, 10).setValue(repotNotes);                   // Notes (Col J)
+
           const invSheet = ss.getSheetByName(INVENTORY_SHEET);
           const invData = invSheet.getDataRange().getValues();
           
@@ -73,19 +83,21 @@ function onEdit(e) {
                 ? parseFrequencyToMonths(freqRaw)
                 : null;
 
-              // A blank or nonnumeric interval must never be treated as zero
-              // months.  `Date#setMonth(month + null)` leaves the date on the
-              // repot day, which was the cause of same-day due dates.
-              // Use the application's established one-year fallback instead.
               const months = (typeof parsedMonths === 'number' && parsedMonths > 0)
                 ? parsedMonths
                 : 12;
-              const nextDate = new Date(repotDate);
+              const nextDate = new Date(repotDateObj);
               nextDate.setMonth(nextDate.getMonth() + months);
               
-              sheet.getRange(currentRow, ML_DUE_COL).setValue(nextDate);
-              invSheet.getRange(j + 1, NEXT_COL + 1).setValue(nextDate);
-              orchidSheet.getRange("D10").setValue(nextDate); 
+              sheet.getRange(currentRow, ML_DUE_COL).setValue(nextDate).setNumberFormat('MMMM d, yyyy');
+              invSheet.getRange(j + 1, NEXT_COL + 1).setValue(nextDate).setNumberFormat('MMMM d, yyyy');
+              
+              ["D10", "D7"].forEach(cellRef => {
+                const cell = orchidSheet.getRange(cellRef);
+                cell.setValue(nextDate);
+                cell.setNumberFormat('MMMM d, yyyy');
+                cell.setHorizontalAlignment("center");
+              });
               break;
             }
           }
@@ -156,7 +168,7 @@ function logBloomEvent_(orchidSheet, type, targetDate) {
 
   if (type === "start") {
     // Check if the latest row is already logged for today to prevent duplicates
-    const lastRowIndex = emptyRowIndex > 0 ? emptyRowIndex - 1 : (logData.length - 1);
+    const lastRowIndex = emptyRowIndex > 0 ? (emptyRowIndex - 1) : (logData.length - 1);
     const existingDate = logData[lastRowIndex][0];
     if (existingDate instanceof Date && existingDate.toDateString() === dateToApply.toDateString() && logData[lastRowIndex][1] === "") {
       return; // Already logged today, do nothing
@@ -206,7 +218,7 @@ function calculateDurationString_(startDate, endDate) {
     months += 12;
   }
 
-  let totalMonths = years * 12 + months;
+  let totalMonths = (years * 12) + months;
   let parts = [];
 
   if (totalMonths > 0) parts.push(totalMonths + " month" + (totalMonths > 1 ? "s" : ""));
@@ -229,6 +241,8 @@ function checkBloomDurationOnEdit(e) {
 
   // Check if edit happened on a numerical ID sheet (1-65), in Column B, Row 20+
   if (/^\d+$/.test(sheetName) && range.getColumn() === 2 && range.getRow() >= 20) {
-    updateSheetBloomDurations(sheet);
+    if (typeof updateSheetBloomDurations === 'function') {
+      updateSheetBloomDurations(sheet);
+    }
   }
 }

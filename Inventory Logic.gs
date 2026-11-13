@@ -10,6 +10,7 @@
 /**
  * 🌸 STAGE 1: PROVISION NEW ROW
  * Identifies a row to reuse (hidden) or the next available empty row.
+ * Auto-assigns the lowest available numeric ID to fill ID gaps in sequence.
  */
 function provisionNewOrchid() {
   const ss = SpreadsheetApp.getActiveSpreadsheet();
@@ -32,15 +33,35 @@ function provisionNewOrchid() {
     }
   }
 
-  // 2. Navigation and User Notification
+  // 2. Find lowest available numeric ID (filling gaps in sequence)
+  const data = inv.getDataRange().getValues();
+  const activeIDs = new Set();
+  for (let i = 1; i < data.length; i++) {
+    const rowNum = i + 1;
+    if (inv.isRowHiddenByUser(rowNum)) continue;
+
+    const idVal = data[i][0]; // Column A: ID
+    if (idVal !== "" && idVal !== null && !isNaN(idVal)) {
+      activeIDs.add(parseInt(idVal, 10));
+    }
+  }
+
+  let nextAvailableID = 1;
+  while (activeIDs.has(nextAvailableID)) {
+    nextAvailableID++;
+  }
+
+  // 3. Navigation, ID auto-population, and User Notification
   if (targetRow !== -1) {
     inv.showRows(targetRow);
-    inv.getRange(targetRow, 1).activate(); 
-    ui.alert(`Recycled row ${targetRow} found. Please fill out the botanical data (Columns B through V) and then run 'Finalize'.`);
+    inv.getRange(targetRow, 1).setValue(nextAvailableID);
+    inv.getRange(targetRow, 2).activate(); 
+    ui.alert(`Recycled row ${targetRow} restored and auto-assigned ID ${nextAvailableID}.\n\nPlease fill out the botanical data (Columns B through V) and then run 'Finalize'.`);
   } else {
     targetRow = lastRow + 1;
-    inv.getRange(targetRow, 1).activate();
-    ui.alert(`No hidden rows found. Moving to next empty row: ${targetRow}. Please fill out details and then run 'Finalize'.`);
+    inv.getRange(targetRow, 1).setValue(nextAvailableID);
+    inv.getRange(targetRow, 2).activate();
+    ui.alert(`Moving to next empty row: ${targetRow} with auto-assigned ID ${nextAvailableID}.\n\nPlease fill out details and then run 'Finalize'.`);
   }
 }
 
@@ -77,6 +98,30 @@ function finalizeNewOrchid() {
   const newSheet = template.copyTo(ss).setName(String(orchidId));
   newSheet.showSheet();
 
+  // Calculate initial repot due date based on Acquisition Date (Col I) + upper end of Repot Every (Col T)
+  const acqRaw = data[ACQ_COL];
+  const freqRaw = data[FREQ_COL];
+  let acqDate = null;
+  if (acqRaw instanceof Date && !isNaN(acqRaw.getTime())) {
+    acqDate = acqRaw;
+  } else if (acqRaw) {
+    const parsed = new Date(acqRaw);
+    if (!isNaN(parsed.getTime())) acqDate = parsed;
+  }
+
+  const freqMonths = (typeof parseFrequencyToMonths === 'function' ? parseFrequencyToMonths(freqRaw) : null) || 12;
+  let nextRepotDate = null;
+
+  if (acqDate) {
+    nextRepotDate = new Date(acqDate);
+    nextRepotDate.setMonth(nextRepotDate.getMonth() + freqMonths);
+    inv.getRange(activeRow, NEXT_COL + 1).setValue(nextRepotDate);
+    inv.getRange(activeRow, NEXT_COL + 1).setNumberFormat('MMMM d, yyyy');
+  } else if (data[NEXT_COL]) {
+    const parsed = new Date(data[NEXT_COL]);
+    if (!isNaN(parsed.getTime())) nextRepotDate = parsed;
+  }
+
   // 2. Map Inventory Data to Template Cells
   newSheet.getRange("B2").setValue(data[2]);  // Genus (Col C)
   newSheet.getRange("B3").setValue(data[5]);  // Species / Hybrid (Col F)
@@ -85,7 +130,18 @@ function finalizeNewOrchid() {
   newSheet.getRange("B6").setValue(data[7]);  // Native Range (Col H)
   
   newSheet.getRange("D5").setValue(data[10]); // Bloom Status (Col K)
-  newSheet.getRange("D10").setValue(data[21]); // Next Repot Due (Col V)
+
+  if (nextRepotDate) {
+    ["D10", "D7"].forEach(cellRef => {
+      const cell = newSheet.getRange(cellRef);
+      cell.setValue(nextRepotDate);
+      cell.setNumberFormat('MMMM d, yyyy');
+      cell.setHorizontalAlignment("center");
+    });
+  } else {
+    newSheet.getRange("D10").setValue(data[20]); // Next Repot Due (Col U)
+    newSheet.getRange("D7").setValue(data[20]);
+  }
 
   newSheet.getRange("B11").setValue(data[14]); // Light Needs (Col O)
   newSheet.getRange("B12").setValue(data[16]); // Watering Needs (Col Q)
@@ -107,6 +163,11 @@ function finalizeNewOrchid() {
     // Add Name to Column B and format as Italic
     const nameCell = maintenanceLog.getRange(nextLogRow, 2);
     nameCell.setValue(orchidName).setFontStyle("italic");
+    // Add Next Repot Due Date to Column G
+    if (nextRepotDate) {
+      const dueCell = maintenanceLog.getRange(nextLogRow, 7);
+      dueCell.setValue(nextRepotDate).setNumberFormat('MMMM d, yyyy');
+    }
   }
 
   ui.alert(`Success! Ledger and Maintenance Log entry created for ${orchidName} (ID: ${orchidId}).`);

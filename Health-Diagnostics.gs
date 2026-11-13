@@ -26,7 +26,10 @@ function runFullSystemDiagnostic() {
     return;
   }
 
-// 1. Check Column Alignment
+  // --- ADDED THIS LINE: Read the header row from the Inventory sheet ---
+  const headers = inv.getRange(1, 1, 1, inv.getLastColumn()).getValues()[0];
+
+  // 1. Check Column Alignment
   if (headers[ACQ_COL] && headers[ACQ_COL].toString().toLowerCase().includes("acq")) {
     report.push("✅ Column I (Acquisition): Correctly Aligned.");
   } else {
@@ -62,11 +65,13 @@ function runFullSystemDiagnostic() {
 
   // 3. Web App Data Simulation
   try {
-    const testData = getDashboardData();
-    if (testData.collection && testData.collection.length > 0) {
-      report.push(`✅ Web App Logic: Successfully mapped ${testData.collection.length} orchids.`);
-    } else {
-      report.push("⚠️ Web App Logic: No active orchids found for dashboard.");
+    if (typeof getDashboardData === 'function') {
+      const testData = getDashboardData();
+      if (testData.collection && testData.collection.length > 0) {
+        report.push(`✅ Web App Logic: Successfully mapped ${testData.collection.length} orchids.`);
+      } else {
+        report.push("⚠️ Web App Logic: No active orchids found for dashboard.");
+      }
     }
   } catch (e) {
     report.push(`❌ Web App Logic Error: ${e.message}`);
