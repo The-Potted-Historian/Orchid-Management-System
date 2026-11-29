@@ -66,42 +66,52 @@ function provisionNewOrchid() {
 }
 
 /**
- * 🌸 STAGE 2: FINALIZE & LINK LEDGER
- * Creates the individual sheet from Template and updates the Maintenance Log.
+ * =============================================================================
+ * ORCHID INVENTORY - STAGE 2: FINALIZE & LINK LEDGER (InventoryLogic.gs)
+ * =============================================================================
+ * Purpose: Creates the individual specimen sheet from Template, links Column A,
+ *          and updates Next Repot Due without calling setNumberFormat() on
+ *          typed Google Sheets Table columns.
+ * =============================================================================
  */
 function finalizeNewOrchid() {
   const ss = SpreadsheetApp.getActiveSpreadsheet();
+  const tz = ss.getSpreadsheetTimeZone();
   const inv = ss.getSheetByName(INVENTORY_SHEET);
   const template = ss.getSheetByName(TEMPLATE_SHEET);
   const maintenanceLog = ss.getSheetByName("Maintenance Log");
   const ui = SpreadsheetApp.getUi();
-  
+
   const activeRow = inv.getActiveCell().getRow();
-  
-  // Capture all 22 columns of data (A through V)
-  const data = inv.getRange(activeRow, 1, 1, 22).getValues()[0]; 
-  
+
+  // ---------------------------------------------------------------------------
+  // SECTION 1: READ ACTIVE INVENTORY ROW (Columns A through V)
+  // ---------------------------------------------------------------------------
+  const data = inv.getRange(activeRow, 1, 1, 22).getValues()[0];
   const orchidId = data[0];   // Col A: ID #
   const orchidName = data[1]; // Col B: Orchid Name
-  
+
   if (!orchidId || orchidId === "") {
     ui.alert("Critical Error: No ID found in Column A. This is required for sheet generation.");
     return;
   }
 
-  // 1. Create the new sheet from Template
   if (ss.getSheetByName(String(orchidId))) {
     ui.alert(`Error: A sheet for ID ${orchidId} already exists.`);
     return;
   }
-  
+
+  // ---------------------------------------------------------------------------
+  // SECTION 2: PROVISION INDIVIDUAL SPECIMEN TAB FROM TEMPLATE
+  // ---------------------------------------------------------------------------
   const newSheet = template.copyTo(ss).setName(String(orchidId));
   newSheet.showSheet();
 
-  // Calculate initial repot due date based on Acquisition Date (Col I) + upper end of Repot Every (Col T)
+  // Calculate initial repot due date (Acquisition Date + upper end of Repot Every)
   const acqRaw = data[ACQ_COL];
   const freqRaw = data[FREQ_COL];
   let acqDate = null;
+
   if (acqRaw instanceof Date && !isNaN(acqRaw.getTime())) {
     acqDate = acqRaw;
   } else if (acqRaw) {
@@ -115,20 +125,22 @@ function finalizeNewOrchid() {
   if (acqDate) {
     nextRepotDate = new Date(acqDate);
     nextRepotDate.setMonth(nextRepotDate.getMonth() + freqMonths);
+
+    // Write value ONLY — do not call setNumberFormat() on a typed Table column
     inv.getRange(activeRow, NEXT_COL + 1).setValue(nextRepotDate);
-    inv.getRange(activeRow, NEXT_COL + 1).setNumberFormat('MMMM d, yyyy');
   } else if (data[NEXT_COL]) {
     const parsed = new Date(data[NEXT_COL]);
     if (!isNaN(parsed.getTime())) nextRepotDate = parsed;
   }
 
-  // 2. Map Inventory Data to Template Cells
+  // ---------------------------------------------------------------------------
+  // SECTION 3: MAP BOTANICAL & CARE DATA TO INDIVIDUAL LEDGER
+  // ---------------------------------------------------------------------------
   newSheet.getRange("B2").setValue(data[2]);  // Genus (Col C)
   newSheet.getRange("B3").setValue(data[5]);  // Species / Hybrid (Col F)
   newSheet.getRange("B4").setValue(data[6]);  // Alliance (Col G)
   newSheet.getRange("B5").setValue(data[1]);  // Orchid Name (Col B)
   newSheet.getRange("B6").setValue(data[7]);  // Native Range (Col H)
-  
   newSheet.getRange("D5").setValue(data[10]); // Bloom Status (Col K)
 
   if (nextRepotDate) {
@@ -139,7 +151,7 @@ function finalizeNewOrchid() {
       cell.setHorizontalAlignment("center");
     });
   } else {
-    newSheet.getRange("D10").setValue(data[20]); // Next Repot Due (Col U)
+    newSheet.getRange("D10").setValue(data[20]);
     newSheet.getRange("D7").setValue(data[20]);
   }
 
@@ -150,23 +162,21 @@ function finalizeNewOrchid() {
   newSheet.getRange("B15").setValue(data[19]); // Fertilizer Routine (Col T)
   newSheet.getRange("B16").setValue(data[20]); // Repotting Schedule (Col U)
 
-  // 3. Create Hyperlink in Inventory Sheet (Col A)
+  // ---------------------------------------------------------------------------
+  // SECTION 4: LINK INVENTORY ID (COL A) & UPDATE MAINTENANCE LOG
+  // ---------------------------------------------------------------------------
   const sheetId = newSheet.getSheetId();
   const gidLink = `#gid=${sheetId}`;
-  inv.getRange(activeRow, 1).setFormula(`=HYPERLINK("${gidLink}", "${orchidId}")`);
+  inv.getRange(activeRow, 1).setFormula(`=HYPERLINK("${gidLink}","${orchidId}")`);
 
-  // 4. Update Maintenance Log
   if (maintenanceLog) {
     const nextLogRow = maintenanceLog.getLastRow() + 1;
-    // Add ID to Column A
     maintenanceLog.getRange(nextLogRow, 1).setValue(orchidId);
-    // Add Name to Column B and format as Italic
-    const nameCell = maintenanceLog.getRange(nextLogRow, 2);
-    nameCell.setValue(orchidName).setFontStyle("italic");
-    // Add Next Repot Due Date to Column G
+    maintenanceLog.getRange(nextLogRow, 2).setValue(orchidName).setFontStyle("italic");
+
     if (nextRepotDate) {
-      const dueCell = maintenanceLog.getRange(nextLogRow, 7);
-      dueCell.setValue(nextRepotDate).setNumberFormat('MMMM d, yyyy');
+      // Omit setNumberFormat() here as well in case Maintenance Log is a Table
+      maintenanceLog.getRange(nextLogRow, 7).setValue(nextRepotDate);
     }
   }
 
