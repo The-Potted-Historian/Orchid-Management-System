@@ -12,21 +12,52 @@
 
 ---
 
-## 📜 System Architecture Overview
-The **Orchid Management System (OMS)** serves as the centralized automation engine and technical backbone for a living botanical collection of 50+ specimen orchids. Engineered to operate as an environmental and phenological **"Digital Twin,"** the platform unifies real-time grow cabinet telemetry, automated inventory provisioning, and archival logging workflows into a consolidated Google Workspace ecosystem.
+## 📋 Project Overview
 
-Rather than relying on fragmented, passive log sheets, OMS bridges physical hardware automation—including multi-zone microclimate chambers, smart humidification, and precision thermal sensors—with structured cloud data pipelines, establishing reproducible baselines for specimen health, bloom induction, and vegetative cycles.
+### What It Does
+The **Orchid Management System (OMS)** is a custom web-integrated application built on Google Workspace and Google Apps Script to manage a living collection of 50+ specimen orchids, automate routine care tracking, and monitor indoor growing environments in real time.
+
+### Why I Built It
+Managing a diverse orchid collection across multiple climate-controlled cabinets requires tracking individual watering schedules, fertilizer mixes, repotting histories, bloom cycles, and daily temperature and humidity swings. Manual spreadsheets quickly become fragmented and hard to navigate at scale. I built OMS to serve as a centralized, single-source-of-truth dashboard that automates repetitive data entry, pulls live environmental readings from smart sensors, and gives every plant a dedicated historical record.
+
+### Key Features
+* **Automated Plant Inventory:** Generates sequential accession IDs upon intake and automatically builds linked tracking sheets from master templates.
+* **Care & Bloom Cycle Logging:** Standardizes records for watering, nutrient strength (EC/PPM/pH), repotting media, spike initiation, and blooming milestones.
+* **Live Environmental Monitoring:** Automatically pulls temperature and humidity data three times daily from Govee sensors and AC Infinity grow-cabinet controllers.
+* **Custom Navigation Sidebar:** An HTML5/CSS3 sidebar interface that lets users search specimens and jump between inventory, maintenance schedules, and climate dashboards with one click.
+* **Division & Lineage Tracking:** Maps keikis, offsets, and divisions back to their parent plants to preserve clonal history.
+* **Built-In Performance Cleanup:** Automatically archives rolling 30-day climate logs and removes temporary calculation tabs to keep workbook performance fast.
+
+### My Role
+I designed, developed, tested, and maintain the entire system using a combination of traditional web and script development, independent botanical research, and AI-assisted coding workflows. My work spans defining the data schema, building the custom HTML/CSS sidebar UI, writing the Google Apps Script API integrations, and maintaining the production environment.
+
+---
+
+## 📸 Interface & Dashboard Previews
+
+> *Screenshots using sanitized sample data will be added here to showcase the live Google Workspace interface:*
+> - **Main Inventory & Custom Navigator Sidebar** (`docs/images/oms-sidebar-overview.png`)
+> - **Individual Specimen Care & Bloom Log** (`docs/images/oms-specimen-record.png`)
+> - **30-Day Rolling Climate & Telemetry Dashboard** (`docs/images/oms-climate-dashboard.png`)
+> - **Maintenance & Repotting Schedule View** (`docs/images/oms-maintenance-tracker.png`)
+
+---
+
+## 📜 System Architecture Overview
+Under the hood, OMS operates as an environmental and phenological **"Digital Twin,"** unifying real-time grow cabinet telemetry, automated inventory provisioning, and archival logging workflows into a consolidated Google Workspace ecosystem.
+
+Rather than relying on passive log sheets, OMS bridges physical hardware automation (including multi-zone microclimate chambers, smart humidification, and precision thermal sensors) with structured cloud data pipelines, establishing reproducible baselines for specimen health, bloom induction, and vegetative cycles.
 
 ---
 
 ## 🔬 Hardware Ecosystem & Climate Telemetry
 
-```text
+~~~text
 [ Govee Wi-Fi/BLE Sensors ]  ──┐
                                ├──> [ Cloud / Local Hubs ] ──> [ Apps Script Ingestion ] ──> [ Master Workbook ]
 [ AC Infinity Controllers ]   ──┘          ▲
 [ CloudForge Ultrasonic ]     ─────────────┘
-```
+~~~
 
 The system ingests and correlates microclimate telemetry across multiple modified indoor enclosures, isolating diurnal temperature drops, humidity stability, and vapor pressure deficit (VPD) metrics.
 
@@ -78,7 +109,7 @@ The system ingests and correlates microclimate telemetry across multiple modifie
 ### Configuration via PropertiesService
 To protect personal access tokens, local IP endpoints, and internal folder structures, this codebase strictly isolates credentials from the script logic:
 
-```javascript
+~~~javascript
 // Example: Setting Script Properties via GAS IDE
 function configureEnvironment() {
   PropertiesService.getScriptProperties().setProperties({
@@ -88,7 +119,7 @@ function configureEnvironment() {
     'LOG_LEVEL': 'INFO'
   });
 }
-```
+~~~
 
 - **Zero-Footprint Sanitization:** No proprietary IDs, tokens, or webhook endpoints are hard-coded in the public source.
 - **Batch Array Operations:** All range read/write operations utilize 0-indexed relational object mapping to ensure high execution speeds and prevent script timeout exceptions.
@@ -97,7 +128,7 @@ function configureEnvironment() {
 
 ## 🌿 Technical Directory & Data Structure
 
-```text
+~~~text
 ├── src/
 │   ├── appsscript.json            # Manifest file declaring OAuth scopes and V8 runtime
 │   ├── config/
@@ -117,16 +148,16 @@ function configureEnvironment() {
 │   └── maintenance/
 │       └── SheetRecycler.js       # Quota protection and TMP_ tab cleanup logic
 └── README.md
-```
+~~~
 
 ---
 
 ## ⚖️ Copyright & Dual Licensing
 
-```text
+~~~text
 Copyright (c) 2026 R. Short (The Potted Historian)
 All rights reserved regarding schema designs, proprietary workflows, and archival structure.
-```
+~~~
 
 This repository is dual-licensed to accommodate both open-source automation utility and proprietary data rights:
 
