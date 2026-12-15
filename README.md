@@ -1,6 +1,6 @@
 # Orchid Management System (OMS)
 
-[![Version](https://img.shields.io/badge/version-5.1.0-blue.svg?style=flat-square)](https://github.com/)
+[![Version](https://img.shields.io/badge/version-2.6.0-blue.svg?style=flat-square)](https://github.com/)
 [![Runtime](https://img.shields.io/badge/runtime-Google%20Apps%20Script%20(V8)-4285F4?style=flat-square&logo=google)](https://developers.google.com/apps-script)
 [![Architecture](https://img.shields.io/badge/stack-GAS%20%7C%20HTML5%20%7C%20CSS3-orange?style=flat-square)](https://github.com/)
 [![Hardware](https://img.shields.io/badge/telemetry-Govee%20%7C%20AC%20Infinity-2EA44F?style=flat-square)](https://github.com/)
@@ -15,7 +15,7 @@
 ## 📋 Project Overview
 
 ### What It Does
-The **Orchid Management System (OMS)** is a custom web-integrated application built on Google Workspace and Google Apps Script to manage a living collection of 50+ specimen orchids, automate routine care tracking, and monitor indoor growing environments in real time.
+The **Orchid Management System (OMS)** is a custom web-integrated application built on Google Workspace and Google Apps Script to manage a living collection of 70+ specimen orchids, automate routine care tracking, and monitor indoor growing environments in real time.
 
 ### Why I Built It
 Managing a diverse orchid collection across multiple climate-controlled cabinets requires tracking individual watering schedules, fertilizer mixes, repotting histories, bloom cycles, and daily temperature and humidity swings. Manual spreadsheets quickly become fragmented and hard to navigate at scale. I built OMS to serve as a centralized, single-source-of-truth dashboard that automates repetitive data entry, pulls live environmental readings from smart sensors, and gives every plant a dedicated historical record.
@@ -24,27 +24,45 @@ Managing a diverse orchid collection across multiple climate-controlled cabinets
 * **Automated Plant Inventory:** Generates sequential accession IDs upon intake and automatically builds linked tracking sheets from master templates.
 * **Care & Bloom Cycle Logging:** Standardizes records for watering, nutrient strength (EC/PPM/pH), repotting media, spike initiation, and blooming milestones.
 * **Live Environmental Monitoring:** Automatically pulls temperature and humidity data three times daily from Govee sensors and AC Infinity grow-cabinet controllers.
-* **Custom Navigation Sidebar:** An HTML5/CSS3 sidebar interface that lets users search specimens and jump between inventory, maintenance schedules, and climate dashboards with one click.
+* **Custom Web App & Navigation:** A dark-mode web interface (*The Potted Ledger*) paired with Google Workspace views that lets users filter specimens, open specimen passports, run batch operations, and review historical records.
 * **Division & Lineage Tracking:** Maps keikis, offsets, and divisions back to their parent plants to preserve clonal history.
 * **Built-In Performance Cleanup:** Automatically archives rolling 30-day climate logs and removes temporary calculation tabs to keep workbook performance fast.
 
 ### My Role
-I designed, developed, tested, and maintain the entire system using a combination of traditional web and script development, independent botanical research, and AI-assisted coding workflows. My work spans defining the data schema, building the custom HTML/CSS sidebar UI, writing the Google Apps Script API integrations, and maintaining the production environment.
+I designed, developed, tested, and maintain the entire system using a combination of traditional web and script development, independent botanical research, and AI-assisted coding workflows. My work spans defining the data schema, building the custom web interface and specimen views, writing the Google Apps Script API and Google Drive integrations, and maintaining the production environment.
 
 ---
 
 ## 📸 Interface & Dashboard Previews
 
-> *Screenshots using sanitized sample data will be added here to showcase the live Google Workspace interface:*
-> - **Main Inventory & Custom Navigator Sidebar** (`docs/images/oms-sidebar-overview.png`)
-> - **Individual Specimen Care & Bloom Log** (`docs/images/oms-specimen-record.png`)
-> - **30-Day Rolling Climate & Telemetry Dashboard** (`docs/images/oms-climate-dashboard.png`)
-> - **Maintenance & Repotting Schedule View** (`docs/images/oms-maintenance-tracker.png`)
+* **Main Web App Inventory (*The Potted Ledger*):**  
+  ![Main Web App Inventory](docs/images/oms-webapp-inventory.png)
+
+* **Specimen Passport & Care Chronicles:**  
+  ![Specimen Passport and Care Chronicles](docs/images/oms-specimen-passport.png)
+
+* **Bulk Operations Command Center:**  
+  ![Bulk Operations Command Center](docs/images/oms-bulk-actions.png)
+
+* **Specimen Photo Gallery Modal:**  
+  ![Specimen Photo Gallery Modal](docs/images/oms-photo-gallery-modal.png)
+
+* **Formatted Specimen Record Export:**  
+  ![Formatted Specimen Record Export](docs/images/oms-specimen-export.png)
+
+* **Google Drive Specimen Photo Folders:**  
+  ![Google Drive Specimen Photo Folders](docs/images/oms-drive-photo-folders.png)
+
+* **Google Drive Specimen Photo Files:**  
+  ![Google Drive Specimen Photo Files](docs/images/oms-drive-specimen-photos.png)
+
+* **Google Sheets Climate & Telemetry Log:**  
+  ![Google Sheets Climate and Telemetry Log](docs/images/oms-sheets-telemetry.png)
 
 ---
 
 ## 📜 System Architecture Overview
-Under the hood, OMS operates as an environmental and phenological **"Digital Twin,"** unifying real-time grow cabinet telemetry, automated inventory provisioning, and archival logging workflows into a consolidated Google Workspace ecosystem.
+Under the hood, OMS operates as an environmental and phenological "Digital Twin," unifying real-time grow cabinet telemetry, automated inventory provisioning, and archival logging workflows into a consolidated Google Workspace ecosystem.
 
 Rather than relying on passive log sheets, OMS bridges physical hardware automation (including multi-zone microclimate chambers, smart humidification, and precision thermal sensors) with structured cloud data pipelines, establishing reproducible baselines for specimen health, bloom induction, and vegetative cycles.
 
@@ -92,9 +110,9 @@ The system ingests and correlates microclimate telemetry across multiple modifie
 - **Temporary Tab Decommissioning:** Transient operational sheets (`TMP_*`) generated during batch imports or scheduled calculations are safely scrubbed, unlinked, and decommissioned.
 - **Batch Processing:** Array-driven read/write patterns minimize round-trip API calls, bypassing standard spreadsheet latency.
 
-### 4. Custom Navigator Sidebar (UI/UX)
-- **HTML5/CSS3 Webview:** An integrated custom sidebar running asynchronously within the Google Workspace environment.
-- **Contextual View Switching:** Single-click routing between **Primary Inventory**, **Active Maintenance Schedules**, **Telemetry Dashboards**, and **Keiki Lineage** without requiring manual workbook tab navigation.
+### 4. Custom Web App & Navigator Interface (UI/UX)
+- **HTML5/CSS3 Webview:** An integrated web and sidebar interface running within the Google Workspace environment.
+- **Contextual View Switching:** Single-click routing between **Inventory**, **Specimen Passports**, **Bulk Operations**, **Photo Galleries**, **Specimen Exports**, and **Historical Archives** without requiring manual workbook tab navigation.
 - **Specimen Quick-Search:** Real-time client-side filter engine to immediately locate accessions by genus, species, grex, award status, or enclosure location.
 
 ---
